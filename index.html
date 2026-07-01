@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Believer · Control Financiero e Inventario</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #17140f;
+    --surface: #211c15;
+    --surface-2: #2b241a;
+    --line: #3a3226;
+    --gold: #c9a86a;
+    --gold-dim: #8a7550;
+    --text: #f2ece0;
+    --text-dim: #a89a83;
+    --text-faint: #6f6350;
+    --red: #b5533f;
+    --green: #7e9a6d;
+    --radius: 10px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:'Inter',sans-serif; -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,.display{font-family:'Fraunces',serif;}
+  .mono{font-family:'JetBrains Mono',monospace;}
+  ::selection{background:var(--gold); color:#17140f;}
+
+  /* header */
+  header{
+    padding:22px 28px 18px; border-bottom:1px solid var(--line);
+    display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:10px;
+  }
+  header .brand{display:flex; align-items:baseline; gap:12px;}
+  header h1{margin:0; font-size:22px; font-weight:600; letter-spacing:0.3px;}
+  header .tagline{color:var(--text-faint); font-size:12px; letter-spacing:1.5px; text-transform:uppercase;}
+  .sede-select{
+    background:var(--surface-2); border:1px solid var(--line); color:var(--text);
+    padding:8px 12px; border-radius:8px; font-family:'Inter'; font-size:13px; cursor:pointer;
+  }
+
+  /* top-level tabs */
+  .maintabs{display:flex; gap:2px; padding:0 28px; border-bottom:1px solid var(--line); background:var(--surface);}
+  .maintab{
+    padding:14px 20px; cursor:pointer; color:var(--text-dim); font-size:14px; font-weight:500;
+    border-bottom:2px solid transparent; transition:color .15s;
+  }
+  .maintab.active{color:var(--gold); border-bottom-color:var(--gold);}
+  .maintab:hover{color:var(--text);}
+
+  .subtabs{display:flex; gap:6px; padding:16px 28px 0; flex-wrap:wrap;}
+  .subtab{
+    padding:7px 14px; border-radius:20px; font-size:12.5px; cursor:pointer;
+    border:1px solid var(--line); color:var(--text-dim); background:transparent;
+  }
+  .subtab.active{background:var(--gold); color:#17140f; border-color:var(--gold); font-weight:600;}
+
+  main{padding:20px 28px 60px; max-width:1160px; margin:0 auto;}
+  .view{display:none;}
+  .view.active{display:block;}
+
+  /* KPI cards */
+  .kpi-row{display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px; margin-bottom:24px;}
+  .kpi{
+    background:var(--surface); border:1px solid var(--line); border-radius:var(--radius);
+    padding:16px 18px;
+  }
+  .kpi .label{font-size:11px; text-transform:uppercase; letter-spacing:1px; color:var(--text-faint); margin-bottom:8px;}
+  .kpi .value{font-family:'Fraunces',serif; font-size:26px; font-weight:600; color:var(--text);}
+  .kpi .value.gold{color:var(--gold);}
+  .kpi .delta{font-size:12px; margin-top:6px;}
+  .delta.up{color:var(--green);}
+  .delta.down{color:var(--red);}
+
+  .grid-2{display:grid; grid-template-columns:1.3fr 1fr; gap:16px;}
+  @media (max-width:800px){ .grid-2{grid-template-columns:1fr;} }
+
+  .card{
+    background:var(--surface); border:1px solid var(--line); border-radius:var(--radius);
+    padding:18px 20px; margin-bottom:16px;
+  }
+  .card h3{margin:0 0 14px; font-size:15px; font-weight:600; color:var(--gold); letter-spacing:0.3px;}
+
+  table{width:100%; border-collapse:collapse; font-size:13.5px;}
+  th{
+    text-align:left; padding:8px 10px; color:var(--text-faint); font-weight:500;
+    font-size:11px; text-transform:uppercase; letter-spacing:0.5px; border-bottom:1px solid var(--line);
+  }
+  td{padding:9px 10px; border-bottom:1px solid rgba(58,50,38,0.5); color:var(--text);}
+  tr:last-child td{border-bottom:none;}
+  .num{font-family:'JetBrains Mono',monospace; text-align:right;}
+  .tag{
+    font-size:10.5px; padding:2px 8px; border-radius:20px; background:var(--surface-2);
+    color:var(--text-dim); text-transform:capitalize;
+  }
+  .tag.low{background:rgba(181,83,63,0.18); color:var(--red);}
+  .tag.ok{background:rgba(126,154,109,0.15); color:var(--green);}
+
+  .empty{color:var(--text-faint); font-size:13px; padding:20px 0; text-align:center;}
+
+  /* forms */
+  .form-grid{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
+  @media (max-width:600px){ .form-grid{grid-template-columns:1fr;} }
+  label{display:block; font-size:11px; text-transform:uppercase; letter-spacing:0.5px; color:var(--text-faint); margin-bottom:5px;}
+  input, select, textarea{
+    width:100%; background:var(--surface-2); border:1px solid var(--line); color:var(--text);
+    padding:9px 11px; border-radius:7px; font-family:'Inter'; font-size:14px;
+  }
+  input:focus, select:focus, textarea:focus{outline:none; border-color:var(--gold);}
+  .field{margin-bottom:12px;}
+  .btn{
+    background:var(--gold); color:#17140f; border:none; padding:10px 20px;
+    border-radius:7px; font-weight:600; font-size:13.5px; cursor:pointer; margin-top:4px;
+  }
+  .btn:hover{background:#dab97e;}
+  .btn.ghost{background:transparent; border:1px solid var(--line); color:var(--text-dim); padding:6px 12px; font-size:12px;}
+  .btn.ghost:hover{border-color:var(--gold); color:var(--gold);}
+  .btn.danger{background:transparent; border:1px solid var(--red); color:var(--red); padding:5px 10px; font-size:11px;}
+
+  .row-actions{display:flex; gap:6px; justify-content:flex-end;}
+  .toast{
+    position:fixed; bottom:24px; left:50%; transform:translateX(-50%);
+    background:var(--gold); color:#17140f; padding:10px 20px; border-radius:8px;
+    font-size:13px; font-weight:600; opacity:0; pointer-events:none; transition:opacity .2s;
+    z-index:50;
+  }
+  .toast.show{opacity:1;}
+
+  .split-cols{display:grid; grid-template-columns:1fr 1fr; gap:16px;}
+  @media (max-width:800px){.split-cols{grid-template-columns:1fr;}}
+
+  .loading{padding:60px; text-align:center; color:var(--text-faint);}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1>Barbería Believer</h1>
+    <span class="tagline">Control financiero &amp; inventario</span>
+  </div>
+  <select class="sede-select" id="sedeFiltro"></select>
+</header>
+
+<div class="maintabs">
+  <div class="maintab active" data-main="fin">Control Financiero</div>
+  <div class="maintab" data-main="inv">Gestión de Inventario</div>
+</div>
+
+<!-- FINANCIERO -->
+<div class="view active" id="view-fin">
+  <div class="subtabs">
+    <div class="subtab active" data-sub="fin-dash">Dashboard</div>
+    <div class="subtab" data-sub="fin-venta">Registrar venta</div>
+    <div class="subtab" data-sub="fin-gasto">Registrar gasto</div>
+    <div class="subtab" data-sub="fin-barberos">Barberos</div>
+    <div class="subtab" data-sub="fin-historial">Historial</div>
+  </div>
+
+  <main>
+    <div class="view active" id="sub-fin-dash">
+      <h3 style="color:var(--text-dim); font-size:13px; text-transform:uppercase; letter-spacing:1px; margin:0 0 10px;">Hoy</h3>
+      <div class="kpi-row" id="kpiRowHoy"></div>
+      <h3 style="color:var(--text-dim); font-size:13px; text-transform:uppercase; letter-spacing:1px; margin:0 0 10px;">Este mes</h3>
+      <div class="kpi-row" id="kpiRowMes"></div>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Ranking de barberos (este mes)</h3>
+          <table><thead><tr><th>Barbero</th><th class="num">Ventas</th><th class="num">Ingresos</th><th class="num">Comisión</th></tr></thead>
+          <tbody id="rankingBarberos"></tbody></table>
+        </div>
+        <div class="card">
+          <h3>Servicios más vendidos (este mes)</h3>
+          <table><thead><tr><th>Servicio</th><th class="num">Cant.</th><th class="num">Total</th></tr></thead>
+          <tbody id="rankingServicios"></tbody></table>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Gastos por categoría (este mes)</h3>
+        <table><thead><tr><th>Categoría</th><th class="num">Total</th></tr></thead>
+        <tbody id="gastosCategoria"></tbody></table>
+      </div>
+    </div>
+
+    <div class="view" id="sub-fin-venta">
+      <div class="card" style="max-width:480px">
+        <h3>Registrar venta</h3>
+        <div class="field"><label>Sede</label><select id="ventaSede"></select></div>
+        <div class="field"><label>Barbero</label><select id="ventaBarbero"></select></div>
+        <div class="field"><label>Servicio</label><select id="ventaServicio"></select></div>
+        <div class="form-grid">
+          <div class="field"><label>Valor (COP)</label><input type="text" inputmode="numeric" id="ventaValor" placeholder="Ej: 35.000"></div>
+          <div class="field"><label>Método de pago</label>
+            <select id="ventaMetodo">
+              <option value="efectivo">Efectivo</option>
+              <option value="transferencia">Transferencia</option>
+              <option value="datafono">Datáfono</option>
+            </select>
+          </div>
+        </div>
+        <div class="field"><label>Cliente (opcional)</label><input type="text" id="ventaCliente" placeholder="Nombre"></div>
+        <button class="btn" onclick="registrarVenta()">Guardar venta</button>
+      </div>
+    </div>
+
+    <div class="view" id="sub-fin-gasto">
+      <div class="card" style="max-width:480px">
+        <h3>Registrar gasto</h3>
+        <div class="field"><label>Sede</label><select id="gastoSede"></select></div>
+        <div class="field"><label>Categoría</label>
+          <select id="gastoCategoria">
+            <option value="arriendo">Arriendo</option>
+            <option value="nomina">Nómina</option>
+            <option value="servicios_publicos">Servicios públicos</option>
+            <option value="insumos">Insumos</option>
+            <option value="marketing">Marketing</option>
+            <option value="equipos">Equipos y mantenimiento</option>
+            <option value="impuestos">Impuestos</option>
+            <option value="otro">Otro</option>
+          </select>
+        </div>
+        <div class="field"><label>Descripción</label><input type="text" id="gastoDescripcion" placeholder="Ej: pago arriendo julio"></div>
+        <div class="field"><label>Valor (COP)</label><input type="text" inputmode="numeric" id="gastoValor" placeholder="Ej: 880.000"></div>
+        <button class="btn" onclick="registrarGasto()">Guardar gasto</button>
+      </div>
+    </div>
+
+    <div class="view" id="sub-fin-barberos">
+      <div class="split-cols">
+        <div class="card">
+          <h3>Agregar barbero</h3>
+          <div class="field"><label>Nombre</label><input type="text" id="nuevoBarberoNombre"></div>
+          <div class="field"><label>Sede</label><select id="nuevoBarberoSede"></select></div>
+          <div class="field"><label>Comisión (%)</label><input type="number" id="nuevoBarberoComision" value="40"></div>
+          <button class="btn" onclick="agregarBarbero()">Agregar</button>
+        </div>
+        <div class="card">
+          <h3>Equipo actual</h3>
+          <table><thead><tr><th>Nombre</th><th>Sede</th><th class="num">Comisión %</th><th class="num">Le corresponde (mes)</th><th></th></tr></thead>
+          <tbody id="tablaBarberos"></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <div class="view" id="sub-fin-historial">
+      <div class="card">
+        <h3>Ventas registradas</h3>
+        <table><thead><tr><th>Fecha</th><th>Sede</th><th>Barbero</th><th>Servicio</th><th>Método</th><th class="num">Valor</th><th></th></tr></thead>
+        <tbody id="tablaVentas"></tbody></table>
+      </div>
+      <div class="card">
+        <h3>Gastos registrados</h3>
+        <table><thead><tr><th>Fecha</th><th>Sede</th><th>Categoría</th><th>Descripción</th><th class="num">Valor</th><th></th></tr></thead>
+        <tbody id="tablaGastos"></tbody></table>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- INVENTARIO -->
+<div class="view" id="view-inv">
+  <div class="subtabs">
+    <div class="subtab active" data-sub="inv-stock">Stock</div>
+    <div class="subtab" data-sub="inv-movimientos">Movimientos</div>
+    <div class="subtab" data-sub="inv-proveedores">Proveedores</div>
+  </div>
+
+  <main>
+    <div class="view active" id="sub-inv-stock">
+      <div class="kpi-row" id="kpiInv"></div>
+      <div class="card">
+        <h3>Agregar producto</h3>
+        <div class="form-grid">
+          <div class="field"><label>Nombre</label><input type="text" id="prodNombre"></div>
+          <div class="field"><label>Categoría</label>
+            <select id="prodCategoria">
+              <option value="capilar">Producto capilar</option>
+              <option value="herramienta">Herramienta</option>
+              <option value="consumible">Consumible</option>
+            </select>
+          </div>
+          <div class="field"><label>Stock mínimo</label><input type="number" id="prodMinimo" value="5"></div>
+          <div class="field"><label>Costo unitario (COP)</label><input type="text" inputmode="numeric" id="prodCosto" value="0"></div>
+          <div class="field"><label>Stock inicial (sede actual)</label><input type="number" id="prodStockInicial" value="0"></div>
+        </div>
+        <button class="btn" onclick="agregarProducto()">Agregar producto</button>
+      </div>
+      <div class="card">
+        <h3>Inventario por sede</h3>
+        <table><thead><tr><th>Producto</th><th>Categoría</th><th class="num">Stock</th><th class="num">Mínimo</th><th class="num">Costo unit.</th><th class="num">Valorización</th><th>Estado</th></tr></thead>
+        <tbody id="tablaStock"></tbody></table>
+      </div>
+    </div>
+
+    <div class="view" id="sub-inv-movimientos">
+      <div class="split-cols">
+        <div class="card">
+          <h3>Registrar movimiento</h3>
+          <div class="field"><label>Producto</label><select id="movProducto"></select></div>
+          <div class="field"><label>Tipo</label>
+            <select id="movTipo">
+              <option value="entrada">Entrada</option>
+              <option value="salida">Salida</option>
+              <option value="ajuste">Ajuste (conteo)</option>
+            </select>
+          </div>
+          <div class="field"><label>Cantidad</label><input type="number" id="movCantidad"></div>
+          <div class="field"><label>Motivo</label>
+            <select id="movMotivo">
+              <option value="compra">Compra</option>
+              <option value="uso_servicio">Uso en servicio</option>
+              <option value="venta_directa">Venta directa</option>
+              <option value="perdida">Pérdida / merma</option>
+              <option value="ajuste_conteo">Ajuste de conteo</option>
+            </select>
+          </div>
+          <button class="btn" onclick="registrarMovimiento()">Registrar</button>
+        </div>
+        <div class="card">
+          <h3>Historial de movimientos</h3>
+          <table><thead><tr><th>Fecha</th><th>Producto</th><th>Tipo</th><th class="num">Cant.</th><th>Motivo</th></tr></thead>
+          <tbody id="tablaMovimientos"></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <div class="view" id="sub-inv-proveedores">
+      <div class="split-cols">
+        <div class="card">
+          <h3>Agregar proveedor</h3>
+          <div class="field"><label>Nombre</label><input type="text" id="provNombre"></div>
+          <div class="field"><label>Teléfono</label><input type="text" id="provTelefono"></div>
+          <div class="field"><label>Email</label><input type="text" id="provEmail"></div>
+          <div class="field"><label>Tiempo de entrega (días)</label><input type="number" id="provDias" value="3"></div>
+          <button class="btn" onclick="agregarProveedor()">Agregar</button>
+        </div>
+        <div class="card">
+          <h3>Proveedores</h3>
+          <table><thead><tr><th>Nombre</th><th>Contacto</th><th class="num">Entrega</th><th></th></tr></thead>
+          <tbody id="tablaProveedores"></tbody></table>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const SEDES = ["Laureles","Estadio","Colores"];
+const fmt = n => "$" + Math.round(n).toLocaleString('es-CO');
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+const todayStr = () => new Date().toISOString().slice(0,10);
+const thisMonth = () => new Date().toISOString().slice(0,7);
+
+let state = {
+  ventas: [], gastos: [], barberos: [], servicios: [],
+  productos: [], stock: {}, movimientos: [], proveedores: []
+};
+
+const defaultServicios = [
+  {id:'s1', nombre:'Corte clásico', categoria:'corte', precio:25000},
+  {id:'s2', nombre:'Corte y barba', categoria:'corte', precio:35000},
+  {id:'s3', nombre:'Diseño y barba', categoria:'barba', precio:40000},
+  {id:'s4', nombre:'Color', categoria:'tratamiento', precio:45000},
+  {id:'s5', nombre:'Tratamiento capilar', categoria:'tratamiento', precio:30000},
+  {id:'s6', nombre:'Venta de producto', categoria:'producto', precio:20000},
+];
+
+const defaultProductos = [
+  {id:'p1', nombre:'Cera moldeadora', categoria:'capilar', minimo:6, costo:14000},
+  {id:'p2', nombre:'Pomada', categoria:'capilar', minimo:6, costo:16000},
+  {id:'p3', nombre:'Shampoo', categoria:'capilar', minimo:8, costo:18000},
+  {id:'p4', nombre:'Aceite para barba', categoria:'capilar', minimo:6, costo:15000},
+  {id:'p5', nombre:'Cuchillas', categoria:'herramienta', minimo:20, costo:1500},
+  {id:'p6', nombre:'Toallas', categoria:'consumible', minimo:15, costo:8000},
+  {id:'p7', nombre:'Alcohol antiséptico', categoria:'consumible', minimo:5, costo:9000},
+];
+
+async function loadState(){
+  try{
+    const fin = await window.storage.get('believer-financiero', false);
+    if(fin) Object.assign(state, JSON.parse(fin.value));
+  }catch(e){}
+  try{
+    const inv = await window.storage.get('believer-inventario', false);
+    if(inv) Object.assign(state, JSON.parse(inv.value));
+  }catch(e){}
+
+  if(state.servicios.length === 0) state.servicios = defaultServicios;
+  if(state.productos.length === 0){
+    state.productos = defaultProductos;
+    state.productos.forEach(p => { state.stock[p.id] = {}; SEDES.forEach(s => state.stock[p.id][s] = 10); });
+  }
+}
+
+async function saveFin(){
+  try{ await window.storage.set('believer-financiero', JSON.stringify({ventas:state.ventas, gastos:state.gastos, barberos:state.barberos, servicios:state.servicios}), false); }
+  catch(e){ console.error('storage error', e); }
+}
+async function saveInv(){
+  try{ await window.storage.set('believer-inventario', JSON.stringify({productos:state.productos, stock:state.stock, movimientos:state.movimientos, proveedores:state.proveedores}), false); }
+  catch(e){ console.error('storage error', e); }
+}
+
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 1800);
+}
+
+function sedeActual(){ return document.getElementById('sedeFiltro').value; }
+
+/* ---------- inputs de dinero con separador de miles (formato colombiano) ---------- */
+function formatMoneyInput(el){
+  const digits = el.value.replace(/\D/g,'');
+  el.value = digits ? Number(digits).toLocaleString('es-CO') : '';
+}
+function moneyValue(id){
+  const raw = document.getElementById(id).value.replace(/\D/g,'');
+  return raw ? parseInt(raw,10) : 0;
+}
+function setMoneyValue(id, num){
+  document.getElementById(id).value = Number(num).toLocaleString('es-CO');
+}
+function attachMoneyInputs(){
+  ['ventaValor','gastoValor','prodCosto'].forEach(id=>{
+    document.getElementById(id).addEventListener('input', e=>formatMoneyInput(e.target));
+  });
+}
+
+/* ---------- nav ---------- */
+document.querySelectorAll('.maintab').forEach(el=>{
+  el.addEventListener('click', ()=>{
+    document.querySelectorAll('.maintab').forEach(x=>x.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById('view-fin').classList.toggle('active', el.dataset.main==='fin');
+    document.getElementById('view-inv').classList.toggle('active', el.dataset.main==='inv');
+  });
+});
+document.querySelectorAll('.subtabs').forEach(group=>{
+  group.querySelectorAll('.subtab').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      group.querySelectorAll('.subtab').forEach(x=>x.classList.remove('active'));
+      el.classList.add('active');
+      const parentMain = group.closest('.view').querySelectorAll('main .view');
+      parentMain.forEach(v=>v.classList.remove('active'));
+      document.getElementById('sub-'+el.dataset.sub).classList.add('active');
+      if(el.dataset.sub==='fin-dash') renderDashboardFin();
+      if(el.dataset.sub==='fin-historial') renderHistorial();
+      if(el.dataset.sub==='fin-barberos') renderBarberos();
+      if(el.dataset.sub==='inv-stock') renderStock();
+      if(el.dataset.sub==='inv-movimientos') renderMovimientos();
+      if(el.dataset.sub==='inv-proveedores') renderProveedores();
+    });
+  });
+});
+
+/* ---------- selects ---------- */
+function fillSedeSelects(){
+  const opts = SEDES.map(s=>`<option value="${s}">${s}</option>`).join('');
+  ['sedeFiltro','ventaSede','gastoSede','nuevoBarberoSede'].forEach(id=>{
+    document.getElementById(id).innerHTML = opts;
+  });
+}
+function fillServicioSelect(){
+  document.getElementById('ventaServicio').innerHTML = state.servicios.map(s=>
+    `<option value="${s.id}" data-precio="${s.precio}">${s.nombre} — ${fmt(s.precio)}</option>`).join('');
+  document.getElementById('ventaServicio').addEventListener('change', e=>{
+    const opt = e.target.selectedOptions[0];
+    setMoneyValue('ventaValor', opt.dataset.precio);
+  });
+}
+function fillBarberoSelect(){
+  const sede = sedeActual();
+  const list = state.barberos.filter(b=>b.sede===sede);
+  document.getElementById('ventaBarbero').innerHTML = list.length
+    ? list.map(b=>`<option value="${b.id}">${b.nombre}</option>`).join('')
+    : '<option value="">— agrega un barbero primero —</option>';
+}
+function fillProductoSelect(){
+  document.getElementById('movProducto').innerHTML = state.productos.map(p=>
+    `<option value="${p.id}">${p.nombre}</option>`).join('');
+}
+
+/* ---------- FINANCIERO: acciones ---------- */
+function registrarVenta(){
+  const barberoId = document.getElementById('ventaBarbero').value;
+  if(!barberoId){ toast('Agrega un barbero a esta sede primero'); return; }
+  const servicioId = document.getElementById('ventaServicio').value;
+  const valor = moneyValue('ventaValor');
+  if(!valor || valor<=0){ toast('Ingresa un valor válido'); return; }
+  state.ventas.push({
+    id: uid(), sede: document.getElementById('ventaSede').value,
+    barberoId, servicioId, valor,
+    metodoPago: document.getElementById('ventaMetodo').value,
+    cliente: document.getElementById('ventaCliente').value || '',
+    fecha: new Date().toISOString()
+  });
+  document.getElementById('ventaValor').value='';
+  document.getElementById('ventaCliente').value='';
+  saveFin(); toast('Venta registrada');
+  renderDashboardFin();
+}
+
+function registrarGasto(){
+  const valor = moneyValue('gastoValor');
+  const descripcion = document.getElementById('gastoDescripcion').value.trim();
+  if(!valor || valor<=0){ toast('Ingresa un valor válido'); return; }
+  if(!descripcion){ toast('Agrega una descripción'); return; }
+  state.gastos.push({
+    id: uid(), sede: document.getElementById('gastoSede').value,
+    categoria: document.getElementById('gastoCategoria').value,
+    descripcion, valor, fecha: new Date().toISOString()
+  });
+  document.getElementById('gastoValor').value='';
+  document.getElementById('gastoDescripcion').value='';
+  saveFin(); toast('Gasto registrado');
+}
+
+function agregarBarbero(){
+  const nombre = document.getElementById('nuevoBarberoNombre').value.trim();
+  if(!nombre){ toast('Escribe un nombre'); return; }
+  state.barberos.push({
+    id: uid(), nombre, sede: document.getElementById('nuevoBarberoSede').value,
+    comision: parseFloat(document.getElementById('nuevoBarberoComision').value) || 40
+  });
+  document.getElementById('nuevoBarberoNombre').value='';
+  saveFin(); toast('Barbero agregado');
+  renderBarberos(); fillBarberoSelect();
+}
+
+function eliminarVenta(id){ state.ventas = state.ventas.filter(v=>v.id!==id); saveFin(); renderHistorial(); }
+function eliminarGasto(id){ state.gastos = state.gastos.filter(g=>g.id!==id); saveFin(); renderHistorial(); }
+function eliminarBarbero(id){ state.barberos = state.barberos.filter(b=>b.id!==id); saveFin(); renderBarberos(); fillBarberoSelect(); }
+
+/* ---------- FINANCIERO: render ---------- */
+function renderDashboardFin(){
+  const sede = sedeActual();
+  const hoy = todayStr(); const mes = thisMonth();
+  const ventasSede = state.ventas.filter(v=>v.sede===sede);
+  const gastosSede = state.gastos.filter(g=>g.sede===sede);
+
+  const ventasHoy = ventasSede.filter(v=>v.fecha.slice(0,10)===hoy);
+  const gastosHoy = gastosSede.filter(g=>g.fecha.slice(0,10)===hoy);
+  const ingresosHoy = ventasHoy.reduce((a,v)=>a+v.valor,0);
+  const gastosHoyTotal = gastosHoy.reduce((a,g)=>a+g.valor,0);
+  const comisionesHoy = ventasHoy.reduce((a,v)=>{
+    const b = state.barberos.find(x=>x.id===v.barberoId);
+    const pct = b ? b.comision : 0;
+    return a + v.valor * (pct/100);
+  }, 0);
+  const gananciaHoy = ingresosHoy - comisionesHoy;
+
+  const ventasMes = ventasSede.filter(v=>v.fecha.slice(0,7)===mes);
+  const gastosMesLista = gastosSede.filter(g=>g.fecha.slice(0,7)===mes);
+  const ingresosMes = ventasMes.reduce((a,v)=>a+v.valor,0);
+  const gastosMesTotal = gastosMesLista.reduce((a,g)=>a+g.valor,0);
+  const gananciaMes = ingresosMes - gastosMesTotal;
+  const ticketProm = ventasMes.length ? ingresosMes/ventasMes.length : 0;
+
+  document.getElementById('kpiRowHoy').innerHTML = `
+    <div class="kpi"><div class="label">Ingresos hoy</div><div class="value gold">${fmt(ingresosHoy)}</div></div>
+    <div class="kpi"><div class="label">Ganancia hoy (después de comisión)</div><div class="value" style="color:${gananciaHoy<0?'var(--red)':'var(--gold)'}">${fmt(gananciaHoy)}</div></div>
+  `;
+  document.getElementById('kpiRowMes').innerHTML = `
+    <div class="kpi"><div class="label">Ingresos del mes</div><div class="value gold">${fmt(ingresosMes)}</div></div>
+    <div class="kpi"><div class="label">Gastos del mes</div><div class="value">${fmt(gastosMesTotal)}</div></div>
+    <div class="kpi"><div class="label">Ganancia del mes</div><div class="value" style="color:${gananciaMes<0?'var(--red)':'var(--gold)'}">${fmt(gananciaMes)}</div></div>
+    <div class="kpi"><div class="label">Ticket promedio (mes)</div><div class="value">${fmt(ticketProm)}</div></div>
+  `;
+
+  const porBarbero = {};
+  ventasMes.forEach(v=>{
+    porBarbero[v.barberoId] = porBarbero[v.barberoId] || {ventas:0, total:0};
+    porBarbero[v.barberoId].ventas++; porBarbero[v.barberoId].total += v.valor;
+  });
+  const rankB = Object.entries(porBarbero).sort((a,b)=>b[1].total-a[1].total);
+  document.getElementById('rankingBarberos').innerHTML = rankB.length ? rankB.map(([bid,d])=>{
+    const b = state.barberos.find(x=>x.id===bid);
+    const pct = b ? b.comision : 0;
+    const comisionValor = d.total * (pct/100);
+    return `<tr><td>${b?b.nombre:'—'}</td><td class="num">${d.ventas}</td><td class="num">${fmt(d.total)}</td><td class="num">${fmt(comisionValor)}</td></tr>`;
+  }).join('') : '<tr><td class="empty" colspan="4">Aún no hay ventas este mes en esta sede</td></tr>';
+
+  const porServicio = {};
+  ventasMes.forEach(v=>{
+    porServicio[v.servicioId] = porServicio[v.servicioId] || {cant:0, total:0};
+    porServicio[v.servicioId].cant++; porServicio[v.servicioId].total += v.valor;
+  });
+  const rankS = Object.entries(porServicio).sort((a,b)=>b[1].total-a[1].total);
+  document.getElementById('rankingServicios').innerHTML = rankS.length ? rankS.map(([sid,d])=>{
+    const s = state.servicios.find(x=>x.id===sid);
+    return `<tr><td>${s?s.nombre:'—'}</td><td class="num">${d.cant}</td><td class="num">${fmt(d.total)}</td></tr>`;
+  }).join('') : '<tr><td class="empty" colspan="3">Sin datos aún</td></tr>';
+
+  const gastosMes = gastosSede.filter(g=>g.fecha.slice(0,7)===mes);
+  const porCategoria = {};
+  gastosMes.forEach(g=>{ porCategoria[g.categoria] = (porCategoria[g.categoria]||0) + g.valor; });
+  const catLabels = {arriendo:'Arriendo',nomina:'Nómina',servicios_publicos:'Servicios públicos',insumos:'Insumos',marketing:'Marketing',equipos:'Equipos y mantenimiento',impuestos:'Impuestos',otro:'Otro'};
+  const catEntries = Object.entries(porCategoria).sort((a,b)=>b[1]-a[1]);
+  document.getElementById('gastosCategoria').innerHTML = catEntries.length ? catEntries.map(([c,v])=>
+    `<tr><td>${catLabels[c]||c}</td><td class="num">${fmt(v)}</td></tr>`).join('')
+    : '<tr><td class="empty" colspan="2">Sin gastos registrados este mes</td></tr>';
+}
+
+function renderBarberos(){
+  const mes = thisMonth();
+  document.getElementById('tablaBarberos').innerHTML = state.barberos.length ? state.barberos.map(b=>{
+    const ventasB = state.ventas.filter(v=>v.barberoId===b.id && v.fecha.slice(0,7)===mes);
+    const totalB = ventasB.reduce((a,v)=>a+v.valor,0);
+    const comisionB = totalB * (b.comision/100);
+    return `<tr><td>${b.nombre}</td><td>${b.sede}</td><td class="num">${b.comision}%</td><td class="num">${fmt(comisionB)}</td>
+     <td class="row-actions"><button class="btn danger" onclick="eliminarBarbero('${b.id}')">Quitar</button></td></tr>`;
+  }).join('') : '<tr><td class="empty" colspan="5">Aún no hay barberos registrados</td></tr>';
+}
+
+function renderHistorial(){
+  const sede = sedeActual();
+  const ventas = state.ventas.filter(v=>v.sede===sede).sort((a,b)=>b.fecha.localeCompare(a.fecha));
+  document.getElementById('tablaVentas').innerHTML = ventas.length ? ventas.map(v=>{
+    const b = state.barberos.find(x=>x.id===v.barberoId);
+    const s = state.servicios.find(x=>x.id===v.servicioId);
+    return `<tr><td>${new Date(v.fecha).toLocaleString('es-CO',{dateStyle:'short',timeStyle:'short'})}</td>
+      <td>${v.sede}</td><td>${b?b.nombre:'—'}</td><td>${s?s.nombre:'—'}</td>
+      <td><span class="tag">${v.metodoPago}</span></td><td class="num">${fmt(v.valor)}</td>
+      <td class="row-actions"><button class="btn danger" onclick="eliminarVenta('${v.id}')">✕</button></td></tr>`;
+  }).join('') : '<tr><td class="empty" colspan="7">Sin ventas registradas en esta sede</td></tr>';
+
+  const gastos = state.gastos.filter(g=>g.sede===sede).sort((a,b)=>b.fecha.localeCompare(a.fecha));
+  const catLabels = {arriendo:'Arriendo',nomina:'Nómina',servicios_publicos:'Servicios públicos',insumos:'Insumos',marketing:'Marketing',equipos:'Equipos',impuestos:'Impuestos',otro:'Otro'};
+  document.getElementById('tablaGastos').innerHTML = gastos.length ? gastos.map(g=>
+    `<tr><td>${new Date(g.fecha).toLocaleString('es-CO',{dateStyle:'short',timeStyle:'short'})}</td>
+     <td>${g.sede}</td><td><span class="tag">${catLabels[g.categoria]||g.categoria}</span></td>
+     <td>${g.descripcion}</td><td class="num">${fmt(g.valor)}</td>
+     <td class="row-actions"><button class="btn danger" onclick="eliminarGasto('${g.id}')">✕</button></td></tr>`
+  ).join('') : '<tr><td class="empty" colspan="6">Sin gastos registrados en esta sede</td></tr>';
+}
+
+/* ---------- INVENTARIO: acciones ---------- */
+function agregarProducto(){
+  const nombre = document.getElementById('prodNombre').value.trim();
+  if(!nombre){ toast('Escribe un nombre'); return; }
+  const id = uid();
+  const producto = {
+    id, nombre, categoria: document.getElementById('prodCategoria').value,
+    minimo: parseFloat(document.getElementById('prodMinimo').value)||0,
+    costo: moneyValue('prodCosto')
+  };
+  state.productos.push(producto);
+  state.stock[id] = {};
+  SEDES.forEach(s => state.stock[id][s] = 0);
+  state.stock[id][sedeActual()] = parseFloat(document.getElementById('prodStockInicial').value)||0;
+  document.getElementById('prodNombre').value='';
+  document.getElementById('prodStockInicial').value='0';
+  saveInv(); toast('Producto agregado');
+  renderStock(); fillProductoSelect();
+}
+
+function registrarMovimiento(){
+  const productoId = document.getElementById('movProducto').value;
+  const tipo = document.getElementById('movTipo').value;
+  const cantidad = parseFloat(document.getElementById('movCantidad').value);
+  if(!cantidad || cantidad<=0){ toast('Ingresa una cantidad válida'); return; }
+  const sede = sedeActual();
+  state.stock[productoId] = state.stock[productoId] || {};
+  const actual = state.stock[productoId][sede] || 0;
+  if(tipo==='entrada') state.stock[productoId][sede] = actual + cantidad;
+  else if(tipo==='salida') state.stock[productoId][sede] = Math.max(0, actual - cantidad);
+  else state.stock[productoId][sede] = cantidad;
+
+  state.movimientos.push({
+    id: uid(), productoId, sede, tipo, cantidad,
+    motivo: document.getElementById('movMotivo').value,
+    fecha: new Date().toISOString()
+  });
+  document.getElementById('movCantidad').value='';
+  saveInv(); toast('Movimiento registrado');
+  renderStock();
+}
+
+function agregarProveedor(){
+  const nombre = document.getElementById('provNombre').value.trim();
+  if(!nombre){ toast('Escribe un nombre'); return; }
+  state.proveedores.push({
+    id: uid(), nombre,
+    telefono: document.getElementById('provTelefono').value,
+    email: document.getElementById('provEmail').value,
+    dias: parseFloat(document.getElementById('provDias').value)||0
+  });
+  document.getElementById('provNombre').value='';
+  document.getElementById('provTelefono').value='';
+  document.getElementById('provEmail').value='';
+  saveInv(); toast('Proveedor agregado');
+  renderProveedores();
+}
+
+function eliminarProducto(id){ state.productos = state.productos.filter(p=>p.id!==id); delete state.stock[id]; saveInv(); renderStock(); fillProductoSelect(); }
+function eliminarProveedor(id){ state.proveedores = state.proveedores.filter(p=>p.id!==id); saveInv(); renderProveedores(); }
+
+/* ---------- INVENTARIO: render ---------- */
+function renderStock(){
+  const sede = sedeActual();
+  let valorTotal = 0, criticos = 0;
+  const rows = state.productos.map(p=>{
+    const cant = (state.stock[p.id] && state.stock[p.id][sede]) || 0;
+    const val = cant * p.costo;
+    valorTotal += val;
+    const low = cant <= p.minimo;
+    if(low) criticos++;
+    return `<tr><td>${p.nombre}</td><td><span class="tag">${p.categoria}</span></td>
+      <td class="num">${cant}</td><td class="num">${p.minimo}</td>
+      <td class="num">${fmt(p.costo)}</td><td class="num">${fmt(val)}</td>
+      <td><span class="tag ${low?'low':'ok'}">${low?'Stock bajo':'OK'}</span>
+      <button class="btn danger" style="margin-left:6px" onclick="eliminarProducto('${p.id}')">✕</button></td></tr>`;
+  });
+  document.getElementById('tablaStock').innerHTML = rows.length ? rows.join('') : '<tr><td class="empty" colspan="7">Sin productos registrados</td></tr>';
+
+  document.getElementById('kpiInv').innerHTML = `
+    <div class="kpi"><div class="label">Valorización total (sede)</div><div class="value gold">${fmt(valorTotal)}</div></div>
+    <div class="kpi"><div class="label">Productos en alerta</div><div class="value" style="color:${criticos>0?'var(--red)':''}">${criticos}</div></div>
+    <div class="kpi"><div class="label">Referencias totales</div><div class="value">${state.productos.length}</div></div>
+  `;
+}
+
+function renderMovimientos(){
+  const sede = sedeActual();
+  const list = state.movimientos.filter(m=>m.sede===sede).sort((a,b)=>b.fecha.localeCompare(a.fecha));
+  const motivos = {compra:'Compra',uso_servicio:'Uso en servicio',venta_directa:'Venta directa',perdida:'Pérdida / merma',ajuste_conteo:'Ajuste de conteo'};
+  document.getElementById('tablaMovimientos').innerHTML = list.length ? list.map(m=>{
+    const p = state.productos.find(x=>x.id===m.productoId);
+    return `<tr><td>${new Date(m.fecha).toLocaleString('es-CO',{dateStyle:'short',timeStyle:'short'})}</td>
+      <td>${p?p.nombre:'—'}</td><td><span class="tag">${m.tipo}</span></td>
+      <td class="num">${m.cantidad}</td><td>${motivos[m.motivo]||m.motivo}</td></tr>`;
+  }).join('') : '<tr><td class="empty" colspan="5">Sin movimientos en esta sede</td></tr>';
+}
+
+function renderProveedores(){
+  document.getElementById('tablaProveedores').innerHTML = state.proveedores.length ? state.proveedores.map(p=>
+    `<tr><td>${p.nombre}</td><td>${p.telefono||'—'} ${p.email?('· '+p.email):''}</td>
+     <td class="num">${p.dias} días</td>
+     <td class="row-actions"><button class="btn danger" onclick="eliminarProveedor('${p.id}')">Quitar</button></td></tr>`
+  ).join('') : '<tr><td class="empty" colspan="4">Sin proveedores registrados</td></tr>';
+}
+
+/* ---------- init ---------- */
+async function init(){
+  await loadState();
+  fillSedeSelects();
+  fillServicioSelect();
+  fillProductoSelect();
+  attachMoneyInputs();
+  document.getElementById('sedeFiltro').addEventListener('change', ()=>{
+    fillBarberoSelect();
+    renderDashboardFin(); renderHistorial(); renderStock(); renderMovimientos();
+  });
+  fillBarberoSelect();
+  renderDashboardFin();
+  renderBarberos();
+  renderHistorial();
+  renderStock();
+  renderMovimientos();
+  renderProveedores();
+}
+init();
+</script>
+</body>
+</html>
